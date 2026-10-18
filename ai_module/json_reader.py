@@ -1,17 +1,24 @@
+import os
 import json
+from typing import List, Dict, Any
 
-# Load JSON file
-with open("../sample_data/functions.json", "r") as file:
-    functions = json.load(file)
+# Get absolute path to project root (SemantixAI/)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_JSON_PATH = os.path.join(BASE_DIR, "sample_data", "functions.json")
 
-print("=" * 50)
-print("FUNCTIONS LOADED")
-print("=" * 50)
+def load_and_normalize_functions(file_path: str = None) -> List[Dict[str, Any]]:
+    if file_path is None:
+        file_path = DEFAULT_JSON_PATH
 
-for function in functions:
-    print(f"\nFunction ID      : {function['function_id']}")
-    print(f"Code             : {function['decompiled_code']}")
-    print(f"Callers          : {', '.join(function['callers'])}")
-    print(f"Callees          : {', '.join(function['callees'])}")
+    if not os.path.exists(file_path):
+        return []
 
-print("\nDone!")
+    with open(file_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    # Return list of normalized functions
+    if isinstance(data, list):
+        return data
+    elif isinstance(data, dict) and "functions" in data:
+        return data["functions"]
+    return []

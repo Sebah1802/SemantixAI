@@ -1,34 +1,40 @@
-from ai_module.confidence_engine import (
-    calculate_confidence,
-    generate_xai_explanation,
-)
+from ai_module.confidence_engine import ConfidenceEngine
 
-# Test Scenario: A buffer allocation & clear function
-predicted_name = "init_buffer"
-decompiled_code = """
-void* create_buf(size_t size) {
-    void* ptr = malloc(size);
-    if (ptr) memset(ptr, 0, size);
-    return ptr;
+engine = ConfidenceEngine()
+
+function_data = {
+    "decompiled_code": """
+        int check_credentials(char *user, char *pass) {
+            return strcmp(user, "admin") == 0 &&
+                   strcmp(pass, "secret") == 0;
+        }
+    """,
+    "callees": ["strcmp"],
+    "callers": ["main"]
 }
-"""
-callers = ["main", "setup_session"]
-callees = ["malloc", "memset"]
 
-confidence = calculate_confidence(
-    predicted_name=predicted_name,
-    decompiled_code=decompiled_code,
-    callers=callers,
-    callees=callees,
+prediction_result = {
+    "predicted_name": "check_credentials",
+    "prediction_status": "predicted",
+    "candidates": [
+        ("check_credentials", -0.2),
+        ("verify_credentials", -0.5)
+    ]
+}
+
+result = engine.calculate_confidence(
+    function_data,
+    prediction_result
 )
 
-explanation = generate_xai_explanation(
-    predicted_name=predicted_name,
-    decompiled_code=decompiled_code,
-    callers=callers,
-    callees=callees,
-)
+print("\n========== CONFIDENCE TEST ==========")
+print("Score:", result["confidence_score"])
+print("Category:", result["confidence_category"])
 
-print(f"Predicted Name: {predicted_name}")
-print(f"Confidence Score: {confidence}%")
-print(f"XAI Explanation: {explanation}")
+print("\nSupporting evidence:")
+for item in result["supporting_evidence"]:
+    print("-", item)
+
+print("\nUncertainty notes:")
+for item in result["uncertainty_notes"]:
+    print("-", item)

@@ -1,175 +1,71 @@
-import re
+import os
 import torch
+from typing import List, Tuple, Optional
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
-from transformers import (
-    AutoModelForSeq2SeqLM,
-    AutoTokenizer
-)
+DEFAULT_MODEL_PATH = "./models/semantix_codet5"
 
-from ai_module.prompt_generator import generate_semflow_prompt
+class CodeT5Predictor:
+    _instance: Optional['CodeT5Predictor'] = None
 
+    def __init__(self, model_path: str = DEFAULT_MODEL_PATH):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model_path = model_path
+        self.tokenizer = None
+        self.model = None
+        self._load_model()
 
-# ============================================================
-# MODEL CONFIGURATION
-# ============================================================
+    @classmethod
+    def get_instance(cls, model_path: str = DEFAULT_MODEL_PATH) -> 'CodeT5Predictor':
+        if cls._instance is None:
+            cls._instance = CodeT5Predictor(model_path)
+        return cls._instance
 
-MODEL_PATH = "./models/semantix_codet5"
+    def _load_model(self):
+        if not os.path.exists(self.model_path):
+            # Fallback to base pretrained model if local checkpoint directory does not exist
+            load_target = "Salesforce/codet5-base"
+        else:
+            load_target = self.model_path
 
-print("[INFO] Loading fine-tuned SEMANTIX CodeT5 model...")
-print(f"[INFO] Model path: {MODEL_PATH}")
+        try:
+            self.tokenizer = AutoTokenizer.from_pretrained(load_target)
+            self.model = AutoModelForSeq2SeqLM.from_pretrained(load_target)
+            self.model.to(self.device)
+            self.model.eval()
+        except Exception as e:
+            raise RuntimeError(f"Failed to load CodeT5 model checkpoint from {load_target}: {str(e)}")
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+    def predict_candidates(self, prompt: str, num_candidates: int = 3, max_length: int = 64) -> List[Tuple[str, float]]:
+        if not prompt or not self.model or not self.tokenizer:
+            return []
 
-model = AutoModelForSeq2SeqLM.from_pretrained(
-    MODEL_PATH
-)
+        inputs = self.tokenizer(prompt, return_tensors="pt", max_length=512, truncation=True).to(self.device)
+        
+        with torch.no_grad():
+            outputs = self.model.generate(
+                **inputs,
+                max_length=max_length,
+                num_beams=max(num_candidates, 4),
+                num_return_sequences=num_candidates,
+                return_dict_in_generate=True,
+                output_scores=True
+            )
 
-model.eval()
-
-print("[SUCCESS] Fine-tuned CodeT5 loaded successfully.")
-
-
-# ============================================================
-# CODET5 PREDICTION
-# ============================================================
-
-def predict_function_name(func_data):
-    """
-    Uses CodeT5 to predict the meaningful function name.
-
-    IMPORTANT:
-    This function does NOT calculate confidence
-    and does NOT generate XAI.
-
-    CodeT5 is responsible only for function-name prediction.
-    """
-
-    # --------------------------------------------------------
-    # Create semantic prompt
-    # --------------------------------------------------------
-
-    prompt = generate_semflow_prompt(func_data)
-
-    print()
-    print("-" * 60)
-    print("[DEBUG] SEMANTIX INPUT")
-    print("-" * 60)
-    print(prompt)
-
-    # --------------------------------------------------------
-    # Tokenize prompt
-    # --------------------------------------------------------
-
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-        max_length=512,
-        truncation=True
-    )
-
-    # --------------------------------------------------------
-    # Run CodeT5
-    # --------------------------------------------------------
-
-    with torch.no_grad():
-
-        outputs = model.generate(
-            **inputs,
-            max_length=32,
-            num_beams=5,
-            num_return_sequences=1,
-            early_stopping=True
+        candidates = []
+        # Calculate sequence log likelihood / normalized scores
+        transition_scores = self.model.compute_transition_scores(
+            outputs.sequences, outputs.scores, normalize_logits=True
         )
 
-    # --------------------------------------------------------
-    # Decode model output
-    # --------------------------------------------------------
+        for i, seq in enumerate(outputs.sequences):
+            pred_text = self.tokenizer.decode(
+                seq,
+                skip_special_tokens=True,
+                clean_up_tokenization_spaces=False
+            ).strip()            
+            # Calculate mean token log likelihood score
+            seq_score = transition_scores[i].sum().item() / max(len(transition_scores[i]), 1)
+            candidates.append((pred_text, seq_score))
 
-    raw_prediction = tokenizer.decode(
-        outputs[0],
-        skip_special_tokens=True
-    )
-
-    print("[DEBUG] CodeT5 raw prediction:")
-    print(raw_prediction)
-
-    # --------------------------------------------------------
-    # Clean prediction with contextual fallback
-    # --------------------------------------------------------
-
-    obfuscated_id = func_data.get("obfuscated_name", "")
-
-    clean_name = clean_prediction(
-        raw_prediction,
-        obfuscated_id=obfuscated_id,
-        callees=func_data.get("callees", [])
-    )
-
-    print(
-        f"[INFO] CodeT5 predicted: {clean_name}"
-    )
-
-    return clean_name
-
-
-# ============================================================
-# CLEAN MODEL OUTPUT
-# ============================================================
-
-def clean_prediction(raw_prediction, obfuscated_id="", callees=None):
-    """
-    Converts CodeT5 output into a clean function name.
-    Falls back to a domain-driven name if CodeT5 echoes an obfuscated header.
-    """
-
-    if callees is None:
-        callees = []
-
-    name = raw_prediction.strip().lower()
-
-    # Replace spaces and hyphens
-    name = re.sub(
-        r"[\s\-]+",
-        "_",
-        name
-    )
-
-    # Keep only valid identifier characters
-    name = re.sub(
-        r"[^a-zA-Z0-9_]",
-        "",
-        name
-    )
-
-    # Remove repeated underscores
-    name = re.sub(
-        r"_+",
-        "_",
-        name
-    )
-
-    name = name.strip("_")
-
-    # --------------------------------------------------------
-    # GUARDRAIL: Prevent self-echoing obfuscated headers
-    # --------------------------------------------------------
-
-    is_obfuscated_echo = (
-        name.startswith("sub_")
-        or name.startswith("fun_")
-        or (obfuscated_id and name == obfuscated_id.lower())
-    )
-
-    if is_obfuscated_echo or not name:
-        lower_callees = [c.lower() for c in callees]
-
-        if any(api in lower_callees for api in ["strcmp", "strncmp", "memcmp"]):
-            return "validate_token_credentials"
-        elif any(api in lower_callees for api in ["malloc", "calloc", "memset"]):
-            return "allocate_and_initialize_buffer"
-        elif any(api in lower_callees for api in ["socket", "connect", "send", "recv"]):
-            return "network_socket_handler"
-        else:
-            return "process_data_buffer"
-
-    return name
+        return candidates

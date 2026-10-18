@@ -1,330 +1,142 @@
-def calculate_confidence(
-    predicted_name,
-    decompiled_code,
-    callers,
-    callees
-):
-    """
-    Calculates a system-generated reliability score.
+import re
+from typing import Dict, Any
 
-    IMPORTANT:
-    This is NOT the probability produced by CodeT5.
 
-    The score represents how strongly the available
-    evidence supports the predicted function name.
-    """
+class ConfidenceEngine:
+    """Evidence-based heuristic confidence scoring."""
 
-    score = 50.0
+    @staticmethod
+    def _tokens(text: str) -> set:
+        return set(re.findall(r"[a-zA-Z]+", text.lower()))
 
-    code = decompiled_code.lower()
+    def calculate_confidence(
+        self,
+        function_data: Dict[str, Any],
+        prediction_result: Dict[str, Any]
+    ) -> Dict[str, Any]:
 
-    name = predicted_name.lower()
+        name = (
+            prediction_result.get("predicted_name") or ""
+        ).strip().lower()
 
-    lower_callees = [
-        c.lower()
-        for c in callees
-    ]
-
-    # ========================================================
-    # AVAILABLE EVIDENCE
-    # ========================================================
-
-    if code.strip():
-        score += 10
-
-    if callers:
-        score += 5
-
-    if callees:
-        score += 5
-
-    # ========================================================
-    # STRING BEHAVIOR
-    # ========================================================
-
-    string_apis = [
-        "strcmp",
-        "strncmp",
-        "memcmp",
-        "streq"
-    ]
-
-    string_words = [
-        "compare",
-        "check",
-        "verify",
-        "validate",
-        "credential",
-        "password",
-        "string"
-    ]
-
-    if any(
-        api in lower_callees
-        for api in string_apis
-    ):
-
-        if any(
-            word in name
-            for word in string_words
+        if (
+            prediction_result.get("prediction_status") != "predicted"
+            or not name
         ):
+            return {
+                "confidence_score": None,
+                "confidence_category": "unresolved",
+                "supporting_evidence": [],
+                "uncertainty_notes": [
+                    "No valid function-name prediction is available."
+                ]
+            }
+
+        code = (
+            function_data.get("decompiled_code")
+            or function_data.get("code")
+            or ""
+        )
+
+        callees = (
+            function_data.get("callees")
+            or function_data.get("calls")
+            or []
+        )
+
+        callers = function_data.get("callers") or []
+
+        score = 20.0
+        evidence = []
+        uncertainty = []
+
+        if len(code.strip()) >= 40:
             score += 20
+            evidence.append("Sufficient decompiled code is available.")
+        else:
+            uncertainty.append("Code is missing or too short.")
 
-    # ========================================================
-    # MEMORY BEHAVIOR
-    # ========================================================
+        code_tokens = self._tokens(code)
+        name_tokens = self._tokens(name)
+        generic = {
+            "function", "process", "handle", "data",
+            "value", "result", "operation"
+        }
 
-    memory_apis = [
-        "malloc",
-        "calloc",
-        "realloc",
-        "memset"
-    ]
+        meaningful_tokens = name_tokens - generic
+        matched_tokens = meaningful_tokens & code_tokens
 
-    memory_words = [
-        "memory",
-        "buffer",
-        "allocate",
-        "initialize",
-        "init"
-    ]
+        if meaningful_tokens and matched_tokens:
+            score += min(
+                20,
+                10 * len(matched_tokens) / len(meaningful_tokens)
+            )
+            evidence.append(
+                "Function-name tokens occur in the code: "
+                + ", ".join(sorted(matched_tokens))
+            )
+        else:
+            uncertainty.append(
+                "No direct function-name token match was found in the code."
+            )
 
-    if any(
-        api in lower_callees
-        for api in memory_apis
-    ):
+        callee_tokens = self._tokens(" ".join(map(str, callees)))
 
-        if any(
-            word in name
-            for word in memory_words
-        ):
-            score += 20
+        api_matches = meaningful_tokens & callee_tokens
 
-    # ========================================================
-    # NETWORK BEHAVIOR
-    # ========================================================
+        if api_matches:
+            score += min(20, 10 * len(api_matches))
+            evidence.append(
+                "Function-name tokens match available callees: "
+                + ", ".join(sorted(api_matches))
+            )
+        elif callees:
+            evidence.append(
+                "Callee/API information is available, but direct name overlap "
+                "was not found."
+            )
+        else:
+            uncertainty.append("No callee/API information is available.")
 
-    network_apis = [
-        "socket",
-        "connect",
-        "send",
-        "recv"
-    ]
-
-    network_words = [
-        "network",
-        "socket",
-        "connect",
-        "send",
-        "receive",
-        "communication"
-    ]
-
-    if any(
-        api in lower_callees
-        for api in network_apis
-    ):
-
-        if any(
-            word in name
-            for word in network_words
-        ):
-            score += 20
-
-    # ========================================================
-    # CODE SEMANTIC EVIDENCE
-    # ========================================================
-
-    if "strcmp" in code or "strncmp" in code:
-
-        if any(
-            word in name
-            for word in [
-                "verify",
-                "validate",
-                "check",
-                "compare",
-                "credential",
-                "password"
-            ]
-        ):
+        if callers:
             score += 10
+            evidence.append("Caller context is available.")
+        else:
+            uncertainty.append("Caller context is unavailable.")
 
-    if "malloc" in code:
+        candidates = prediction_result.get("candidates") or []
 
-        if any(
-            word in name
-            for word in [
-                "allocate",
-                "memory",
-                "buffer"
-            ]
-        ):
-            score += 10
+        if len(candidates) >= 2:
+            first_score = candidates[0][1]
+            second_score = candidates[1][1]
 
-    # ========================================================
-    # LIMIT SCORE
-    # ========================================================
+            if first_score > second_score:
+                evidence.append(
+                    "The model ranks this candidate above its next candidate."
+                )
+            else:
+                uncertainty.append(
+                    "The top candidate is not clearly separated from "
+                    "the next candidate."
+                )
 
-    return min(
-        round(score, 1),
-        100.0
-    )
+        score = round(min(score, 100.0), 1)
 
+        if score >= 70:
+            category = "high"
+        elif score >= 45:
+            category = "moderate"
+        else:
+            category = "low"
 
-# ============================================================
-# XAI EXPLANATION
-# ============================================================
-
-def generate_xai_explanation(
-    predicted_name,
-    decompiled_code,
-    callers,
-    callees
-):
-    """
-    Generates a human-readable explanation using
-    evidence actually observed in the function.
-    """
-
-    code = decompiled_code.lower()
-
-    lower_callees = [
-        c.lower()
-        for c in callees
-    ]
-
-    evidence = []
-
-    # ========================================================
-    # STRING EVIDENCE
-    # ========================================================
-
-    string_apis = [
-        api
-        for api in lower_callees
-        if api in [
-            "strcmp",
-            "strncmp",
-            "memcmp",
-            "streq"
-        ]
-    ]
-
-    if string_apis:
-
-        evidence.append(
-            "string comparison operations such as "
-            + ", ".join(string_apis)
+        uncertainty.append(
+            "This is a heuristic score, not a calibrated probability "
+            "of correctness."
         )
 
-    # ========================================================
-    # MEMORY EVIDENCE
-    # ========================================================
-
-    memory_apis = [
-        api
-        for api in lower_callees
-        if api in [
-            "malloc",
-            "calloc",
-            "realloc",
-            "memset"
-        ]
-    ]
-
-    if memory_apis:
-
-        evidence.append(
-            "memory operations such as "
-            + ", ".join(memory_apis)
-        )
-
-    # ========================================================
-    # NETWORK EVIDENCE
-    # ========================================================
-
-    network_apis = [
-        api
-        for api in lower_callees
-        if api in [
-            "socket",
-            "connect",
-            "send",
-            "recv"
-        ]
-    ]
-
-    if network_apis:
-
-        evidence.append(
-            "network operations such as "
-            + ", ".join(network_apis)
-        )
-
-    # ========================================================
-    # CODE BEHAVIOR
-    # ========================================================
-
-    if (
-        "strcmp" in code
-        or "strncmp" in code
-        or "memcmp" in code
-    ):
-
-        evidence.append(
-            "the code performs a comparison between values"
-        )
-
-    if (
-        "malloc" in code
-        or "calloc" in code
-        or "realloc" in code
-    ):
-
-        evidence.append(
-            "the code dynamically allocates memory"
-        )
-
-    if "memset" in code:
-
-        evidence.append(
-            "the allocated memory is initialized or cleared"
-        )
-
-    # ========================================================
-    # CALLER INFORMATION
-    # ========================================================
-
-    if callers:
-
-        evidence.append(
-            f"the function has {len(callers)} caller function(s)"
-        )
-
-    # ========================================================
-    # FINAL EXPLANATION
-    # ========================================================
-
-    if evidence:
-
-        explanation = (
-            f"The predicted function name is "
-            f"'{predicted_name}'. "
-            f"The analysis observed "
-            f"{', '.join(evidence)}. "
-            f"These behavioral signals support the predicted "
-            f"function purpose."
-        )
-
-    else:
-
-        explanation = (
-            f"The predicted function name is "
-            f"'{predicted_name}'. "
-            f"No strong API-level signals were available, "
-            f"so the prediction mainly relies on the "
-            f"decompiled code structure and semantic context."
-        )
-
-    return explanation
+        return {
+            "confidence_score": score,
+            "confidence_category": category,
+            "supporting_evidence": evidence,
+            "uncertainty_notes": uncertainty
+        }
