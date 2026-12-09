@@ -1,0 +1,161 @@
+[
+  {
+    "function_address": "FUN_004035a0",
+    "original_name": "FUN_004035a0",
+    "predicted_name": "connect_buffer",
+    "prediction_status": "predicted",
+    "confidence_score": 85.0,
+    "confidence_category": "high",
+    "supporting_evidence": [
+      "Sufficient decompiled code is available (273 characters).",
+      "Function-name tokens occur directly in the code: connect.",
+      "Function-name concepts match available callees (socket, memset, connect): connect.",
+      "Caller context is available (start_client).",
+      "The model clearly ranks 'connect_buffer' above runner-up 'connect_user' (score margin: +1.750)."
+    ],
+    "observed_operations": [
+      "The function invokes network socket API(s) (socket, connect).",
+      "The function performs memory management or initialization using memset.",
+      "The function uses conditional status return values (such as 0 or -1) indicating success/failure checks."
+    ],
+    "relevant_apis": [
+      "socket",
+      "memset",
+      "connect"
+    ],
+    "relevant_strings": [],
+    "contextual_clues": [
+      "Called by: start_client",
+      "Calls APIs/functions: socket, memset, connect"
+    ],
+    "alternative_predictions": [
+      "connect_user",
+      "connect_server",
+      "start_client"
+    ],
+    "contrastive_explanations": [
+      "'connect_user' was not selected because no clear 'user'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -1.750).",
+      "'connect_server' was not selected because no clear 'server'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -3.822).",
+      "'start_client' was not selected because no clear 'client'-related operation or API is visible in the available code; no clear 'start'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -4.594)."
+    ],
+    "missing_or_contradictory_evidence": [],
+    "uncertainty_notes": [
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'connect_buffer' (Confidence: 85.0/100 - High). Supporting code evidence: The function invokes network socket API(s) (socket, connect). The function performs memory management or initialization using memset. The function uses conditional status return values (such as 0 or -1) indicating success/failure checks. Context: Called by: start_client; Calls APIs/functions: socket, memset, connect. Why alternatives were less supported: 'connect_user' was not selected because no clear 'user'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -1.750). 'connect_server' was not selected because no clear 'server'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -3.822). 'start_client' was not selected because no clear 'client'-related operation or API is visible in the available code; no clear 'start'-related operation or API is visible in the available code, making it less supported than 'connect_buffer' (model score gap: -4.594). Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 20.0,
+      "S_n_name_token_match": 10.0,
+      "S_a_api_token_match": 15.0,
+      "S_r_caller_and_ranking": 20.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  },
+  {
+    "function_address": "FUN_00404010",
+    "original_name": "FUN_00404010",
+    "predicted_name": "verify_key",
+    "prediction_status": "predicted",
+    "confidence_score": 70.0,
+    "confidence_category": "moderate",
+    "supporting_evidence": [
+      "Sufficient decompiled code is available (174 characters).",
+      "Function-name tokens occur directly in the code: key.",
+      "Caller context is available (process_incoming_packet).",
+      "The model clearly ranks 'verify_key' above runner-up 'secret_key' (score margin: +1.176)."
+    ],
+    "observed_operations": [
+      "The decompiled code performs bitwise XOR (^) operations, commonly seen in encoding, obfuscation, or stream ciphers.",
+      "The decompiled code contains an iterative loop (for/while) processing elements sequentially."
+    ],
+    "relevant_apis": [],
+    "relevant_strings": [],
+    "contextual_clues": [
+      "Called by: process_incoming_packet"
+    ],
+    "alternative_predictions": [
+      "secret_key",
+      "verify_keys",
+      "verify_buffer"
+    ],
+    "contrastive_explanations": [
+      "'secret_key' is semantically plausible given the code, but it received lower sequence support than 'verify_key' (model score gap: -1.176) and has less direct alignment with the observed APIs and identifiers.",
+      "'verify_keys' was not selected because no clear 'keys'-related operation or API is visible in the available code, making it less supported than 'verify_key' (model score gap: -2.341).",
+      "'verify_buffer' was not selected because no clear 'buffer'-related operation or API is visible in the available code, making it less supported than 'verify_key' (model score gap: -4.082)."
+    ],
+    "missing_or_contradictory_evidence": [
+      "No callee/API information is available.",
+      "Function has a 'void' return type and returns no status value, which contradicts a verification/validation role.",
+      "Predicted term 'verify' lacks supporting code operations or APIs (expected indicators such as ==, memcmp, strcasecmp, strcmp)."
+    ],
+    "uncertainty_notes": [
+      "Confidence category was capped at 'moderate' because contradictory code evidence was detected.",
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'verify_key' (Confidence: 70.0/100 - Moderate). Supporting code evidence: The decompiled code performs bitwise XOR (^) operations, commonly seen in encoding, obfuscation, or stream ciphers. The decompiled code contains an iterative loop (for/while) processing elements sequentially. Context: Called by: process_incoming_packet. Why alternatives were less supported: 'secret_key' is semantically plausible given the code, but it received lower sequence support than 'verify_key' (model score gap: -1.176) and has less direct alignment with the observed APIs and identifiers. 'verify_keys' was not selected because no clear 'keys'-related operation or API is visible in the available code, making it less supported than 'verify_key' (model score gap: -2.341). 'verify_buffer' was not selected because no clear 'buffer'-related operation or API is visible in the available code, making it less supported than 'verify_key' (model score gap: -4.082). Missing or limiting evidence: No callee/API information is available. Function has a 'void' return type and returns no status value, which contradicts a verification/validation role. Predicted term 'verify' lacks supporting code operations or APIs (expected indicators such as ==, memcmp, strcasecmp, strcmp). Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 20.0,
+      "S_n_name_token_match": 10.0,
+      "S_a_api_token_match": 0.0,
+      "S_r_caller_and_ranking": 20.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  },
+  {
+    "function_address": "FUN_00406000",
+    "original_name": "FUN_00406000",
+    "predicted_name": "verify_access_rights",
+    "prediction_status": "predicted",
+    "confidence_score": 80.0,
+    "confidence_category": "high",
+    "supporting_evidence": [
+      "Sufficient decompiled code is available (189 characters).",
+      "Predicted tokens align semantically with code operations: verify.",
+      "Function-name concepts match available callees (strlen, strcmp): verify.",
+      "Caller context is available (check_access_rights).",
+      "The model clearly ranks 'verify_access_rights' above runner-up 'verify_rights' (score margin: +2.716)."
+    ],
+    "observed_operations": [
+      "The function calls comparison API(s) (strcmp) to compare buffer or string values.",
+      "The function checks string length (strlen/wcslen) before or during processing.",
+      "The function uses conditional status return values (such as 0 or -1) indicating success/failure checks."
+    ],
+    "relevant_apis": [
+      "strlen",
+      "strcmp"
+    ],
+    "relevant_strings": [],
+    "contextual_clues": [
+      "Called by: check_access_rights",
+      "Calls APIs/functions: strlen, strcmp"
+    ],
+    "alternative_predictions": [
+      "verify_rights",
+      "verify_user_rights",
+      "verify_credentials"
+    ],
+    "contrastive_explanations": [
+      "'verify_rights' is semantically plausible given the code, but it received lower sequence support than 'verify_access_rights' (model score gap: -2.716) and has less direct alignment with the observed APIs and identifiers.",
+      "'verify_user_rights' was not selected because no clear 'user'-related operation or API is visible in the available code, making it less supported than 'verify_access_rights' (model score gap: -3.441).",
+      "'verify_credentials' was not selected because no clear 'credentials'-related operation or API is visible in the available code, making it less supported than 'verify_access_rights' (model score gap: -3.855)."
+    ],
+    "missing_or_contradictory_evidence": [],
+    "uncertainty_notes": [
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'verify_access_rights' (Confidence: 80.0/100 - High). Supporting code evidence: The function calls comparison API(s) (strcmp) to compare buffer or string values. The function checks string length (strlen/wcslen) before or during processing. The function uses conditional status return values (such as 0 or -1) indicating success/failure checks. Context: Called by: check_access_rights; Calls APIs/functions: strlen, strcmp. Why alternatives were less supported: 'verify_rights' is semantically plausible given the code, but it received lower sequence support than 'verify_access_rights' (model score gap: -2.716) and has less direct alignment with the observed APIs and identifiers. 'verify_user_rights' was not selected because no clear 'user'-related operation or API is visible in the available code, making it less supported than 'verify_access_rights' (model score gap: -3.441). 'verify_credentials' was not selected because no clear 'credentials'-related operation or API is visible in the available code, making it less supported than 'verify_access_rights' (model score gap: -3.855). Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 20.0,
+      "S_n_name_token_match": 6.7,
+      "S_a_api_token_match": 13.3,
+      "S_r_caller_and_ranking": 20.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  }
+]

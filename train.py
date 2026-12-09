@@ -1,92 +1,112 @@
 import json
 import os
 import torch
-from datasets import Dataset
-from transformers import (
-    AutoModelForSeq2SeqLM,
-    AutoTokenizer,
-    DataCollatorForSeq2Seq,
-    Seq2SeqTrainer,
-    Seq2SeqTrainingArguments,
-)
+from torch.utils.data import Dataset, DataLoader
+from torch.optim import AdamW
+from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-MODEL_NAME = "Salesforce/codet5-base"
+LOCAL_MODEL_DIR = "./models/semantix_codet5"
+BASE_MODEL_NAME = "Salesforce/codet5-base"
 OUTPUT_DIR = "./models/semantix_codet5"
 TRAIN_DATA_PATH = "dataset/train.json"
 VAL_DATA_PATH = "dataset/validation.json"
 
-print("[INFO] Initializing Memory-Optimized CodeT5 Pipeline...")
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME)
+class CodeT5JsonDataset(Dataset):
+    """Lightweight PyTorch Dataset for CodeT5 seq2seq fine-tuning."""
 
-with open(TRAIN_DATA_PATH, "r") as f:
-    train_data = json.load(f)
+    def __init__(self, records, tokenizer, max_source_len=256, max_target_len=32):
+        self.samples = []
+        for item in records:
+            model_inputs = tokenizer(
+                item["input"],
+                max_length=max_source_len,
+                padding="max_length",
+                truncation=True,
+                return_tensors="pt",
+            )
+            labels = tokenizer(
+                item["target"],
+                max_length=max_target_len,
+                padding="max_length",
+                truncation=True,
+                return_tensors="pt",
+            )["input_ids"].squeeze(0)
 
-with open(VAL_DATA_PATH, "r") as f:
-    val_data = json.load(f)
+            labels[labels == tokenizer.pad_token_id] = -100
 
-train_dataset = Dataset.from_list(train_data)
-val_dataset = Dataset.from_list(val_data)
+            self.samples.append({
+                "input_ids": model_inputs["input_ids"].squeeze(0),
+                "attention_mask": model_inputs["attention_mask"].squeeze(0),
+                "labels": labels,
+            })
 
+    def __len__(self):
+        return len(self.samples)
 
-def preprocess_function(examples):
-    # Truncate inputs to 256 tokens and use dynamic padding via DataCollator
-    model_inputs = tokenizer(
-        examples["input"], max_length=256, truncation=True
-    )
-
-    labels = tokenizer(
-        examples["target"], max_length=32, truncation=True
-    )
-
-    labels_with_ignore = []
-    for label in labels["input_ids"]:
-        labels_with_ignore.append(
-            [l if l != tokenizer.pad_token_id else -100 for l in label]
-        )
-
-    model_inputs["labels"] = labels_with_ignore
-    return model_inputs
+    def __getitem__(self, idx):
+        return self.samples[idx]
 
 
-print("[INFO] Tokenizing dataset with dynamic lengths...")
-tokenized_train = train_dataset.map(preprocess_function, batched=True)
-tokenized_val = val_dataset.map(preprocess_function, batched=True)
+if __name__ == "__main__":
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"[INFO] Initializing Pure PyTorch CodeT5 Fine-Tuning on {device}...")
 
-training_args = Seq2SeqTrainingArguments(
-    output_dir=OUTPUT_DIR,
-    evaluation_strategy="epoch",
-    learning_rate=5e-4,
-    per_device_train_batch_size=1,
-    per_device_eval_batch_size=1,
-    gradient_accumulation_steps=4,
-    weight_decay=0.01,
-    save_total_limit=1,
-    num_train_epochs=20,
-    predict_with_generate=True,
-    fp16=False,
-    logging_steps=5,
-    report_to="none",
-    dataloader_num_workers=0,
-)
+    source_dir = LOCAL_MODEL_DIR if os.path.exists(LOCAL_MODEL_DIR) else BASE_MODEL_NAME
+    tokenizer = AutoTokenizer.from_pretrained(source_dir)
+    model = AutoModelForSeq2SeqLM.from_pretrained(source_dir)
+    model.to(device)
 
-data_collator = DataCollatorForSeq2Seq(tokenizer, model=model)
+    with open(TRAIN_DATA_PATH, "r", encoding="utf-8") as f:
+        train_data = json.load(f)
 
-trainer = Seq2SeqTrainer(
-    model=model,
-    args=training_args,
-    train_dataset=tokenized_train,
-    eval_dataset=tokenized_val,
-    tokenizer=tokenizer,
-    data_collator=data_collator,
-)
+    with open(VAL_DATA_PATH, "r", encoding="utf-8") as f:
+        val_data = json.load(f)
 
-print("[INFO] Starting CodeT5 fine-tuning...")
-trainer.train()
+    train_dataset = CodeT5JsonDataset(train_data, tokenizer)
+    val_dataset = CodeT5JsonDataset(val_data, tokenizer)
 
-print("[INFO] Saving fine-tuned model...")
-model.save_pretrained(OUTPUT_DIR)
-tokenizer.save_pretrained(OUTPUT_DIR)
+    train_loader = DataLoader(train_dataset, batch_size=2, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=2, shuffle=False)
 
-print(f"[SUCCESS] Fine-tuned model saved successfully to: {OUTPUT_DIR}")
+    optimizer = AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)
+    epochs = 15
+
+    print(f"[INFO] Training on {len(train_dataset)} examples ({len(val_dataset)} validation) for {epochs} epochs...")
+
+    for epoch in range(1, epochs + 1):
+        model.train()
+        total_train_loss = 0.0
+
+        for batch in train_loader:
+            optimizer.zero_grad()
+            outputs = model(
+                input_ids=batch["input_ids"].to(device),
+                attention_mask=batch["attention_mask"].to(device),
+                labels=batch["labels"].to(device),
+            )
+            loss = outputs.loss
+            loss.backward()
+            optimizer.step()
+            total_train_loss += loss.item()
+
+        avg_train_loss = total_train_loss / max(len(train_loader), 1)
+
+        model.eval()
+        total_val_loss = 0.0
+        with torch.no_grad():
+            for batch in val_loader:
+                outputs = model(
+                    input_ids=batch["input_ids"].to(device),
+                    attention_mask=batch["attention_mask"].to(device),
+                    labels=batch["labels"].to(device),
+                )
+                total_val_loss += outputs.loss.item()
+
+        avg_val_loss = total_val_loss / max(len(val_loader), 1)
+        print(f"Epoch {epoch:02d}/{epochs:02d} | Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f}")
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    model.save_pretrained(OUTPUT_DIR)
+    tokenizer.save_pretrained(OUTPUT_DIR)
+    print(f"[SUCCESS] Fine-tuned model saved to: {OUTPUT_DIR}")

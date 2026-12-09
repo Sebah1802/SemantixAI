@@ -1,0 +1,34 @@
+[
+  {
+    "address": "00402100",
+    "name": "FUN_00402100",
+    "decompiled_code": "undefined4 FUN_00402100(char *param_1) {\n  /* WARNING: Subroutine does not return */\n  int iVar1;\n  iVar1 = strcmp(param_1, \"admin_secret\");\n  return (undefined4)(iVar1 == 0);\n}",
+    "callers": ["FUN_00401050"],
+    "callees": ["EXTERNAL::strcmp"],
+    "strings": ["admin_secret"]
+  },
+  {
+    "address": "00402250",
+    "name": "FUN_00402250",
+    "decompiled_code": "undefined8 FUN_00402250(char *param_1, void *param_2) {\n  FILE *local_10;\n  size_t local_18;\n  local_10 = fopen(param_1, \"rb\");\n  if (local_10 == (FILE *)0x0) return 0xffffffff;\n  local_18 = fread(param_2, 1, 0x100, local_10);\n  fclose(local_10);\n  return local_18;\n}",
+    "callers": [],
+    "callees": ["fopen", "fread", "fclose"],
+    "strings": ["rb"]
+  },
+  {
+    "address": "00402900",
+    "name": "FUN_00402900",
+    "decompiled_code": "void FUN_00402900(void) { return; }",
+    "callers": [],
+    "callees": [],
+    "strings": []
+  },
+  {
+    "address": "00401000",
+    "name": "__libc_start_main",
+    "decompiled_code": "void __libc_start_main(void) {}",
+    "callers": [],
+    "callees": [],
+    "strings": []
+  }
+]

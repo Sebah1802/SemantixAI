@@ -78,5 +78,45 @@
     {
         "input": "Decompiled function: void copy_buffer(char *destination, char *source, int size) { memcpy(destination, source, size); } Called functions: memcpy Callers: main",
         "target": "copy_buffer"
+    },
+    {
+        "input": "Decompiled function: void func(char *buffer, size_t len, char key) { for (size_t i = 0; i < len; i++) { buffer[i] ^= key; } } Called functions: none Callers: main",
+        "target": "xor_encrypt_buffer"
+    },
+    {
+        "input": "Decompiled function: void func(unsigned char *data, int length, const unsigned char *key, int key_len) { for (int i = 0; i < length; i++) { data[i] ^= key[i % key_len]; } } Called functions: none Callers: process_packet",
+        "target": "xor_cipher_payload"
+    },
+    {
+        "input": "Decompiled function: void func(char *cipher_text, size_t size, const char *secret_key) { for (size_t idx = 0; idx < size; idx++) { cipher_text[idx] = cipher_text[idx] ^ secret_key[idx % 8]; } } Called functions: none Callers: decrypt_message",
+        "target": "xor_decrypt_data"
+    },
+    {
+        "input": "Decompiled function: int func(const char *token, const char *stored_token) { if (strlen(token) != strlen(stored_token)) return 0; return strcmp(token, stored_token) == 0; } Called functions: strlen, strcmp Callers: verify_session",
+        "target": "verify_token"
+    },
+    {
+        "input": "Decompiled function: int func(const char *ip, int port) { int fd = socket(AF_INET, SOCK_STREAM, 0); if (fd < 0) return -1; struct sockaddr_in sa; memset(&sa, 0, sizeof(sa)); if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) < 0) return -1; return fd; } Called functions: socket, memset, connect Callers: init_network",
+        "target": "connect_socket"
+    },
+    {
+        "input": "Decompiled function: void func(void *ptr) { if (ptr != NULL) { free(ptr); } } Called functions: free Callers: cleanup",
+        "target": "free_memory"
+    },
+    {
+        "input": "Decompiled function: int func(const char *path, char *out_buf, size_t max_len) { FILE *fp = fopen(path, \"rb\"); if (!fp) return -1; size_t n = fread(out_buf, 1, max_len, fp); fclose(fp); return (int)n; } Called functions: fopen, fread, fclose Callers: load_config",
+        "target": "read_file_contents"
+    },
+    {
+        "input": "Decompiled function: int func(const char *path, const char *content, size_t len) { FILE *fp = fopen(path, \"wb\"); if (!fp) return -1; size_t n = fwrite(content, 1, len, fp); fclose(fp); return (int)n; } Called functions: fopen, fwrite, fclose Callers: save_log",
+        "target": "write_file_contents"
+    },
+    {
+        "input": "Decompiled function: int func(int sock, const char *msg) { size_t len = strlen(msg); return send(sock, msg, len, 0); } Called functions: strlen, send Callers: transmit_alert",
+        "target": "send_message"
+    },
+    {
+        "input": "Decompiled function: unsigned int func(const char *str) { unsigned int hash = 5381; int c; while ((c = *str++)) { hash = ((hash << 5) + hash) + c; } return hash; } Called functions: none Callers: lookup_symbol",
+        "target": "compute_string_hash"
     }
 ]

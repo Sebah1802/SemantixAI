@@ -1,0 +1,183 @@
+[
+  {
+    "function_address": "00402100",
+    "original_name": "FUN_00402100",
+    "predicted_name": "verify_secret",
+    "prediction_status": "predicted",
+    "confidence_score": 90.0,
+    "confidence_category": "high",
+    "supporting_evidence": [
+      "Sufficient decompiled code is available (177 characters).",
+      "Function-name tokens occur directly in the code: secret.",
+      "Predicted tokens align semantically with code operations: verify.",
+      "Function-name concepts match available callees (strcmp): verify.",
+      "Caller reference is available (FUN_00401050), though stripped.",
+      "The model clearly ranks 'verify_secret' above runner-up 'verify_password' (score margin: +0.945)."
+    ],
+    "observed_operations": [
+      "The function calls comparison API(s) (strcmp) to compare buffer or string values.",
+      "Referenced string literal(s) detected: 'admin_secret'."
+    ],
+    "relevant_apis": [
+      "strcmp"
+    ],
+    "relevant_strings": [
+      "admin_secret"
+    ],
+    "contextual_clues": [
+      "Called by: FUN_00401050",
+      "Calls APIs/functions: strcmp",
+      "String literals: 'admin_secret'"
+    ],
+    "alternative_predictions": [
+      "verify_password",
+      "verify_buffer",
+      "verify_credentials"
+    ],
+    "contrastive_explanations": [
+      "'verify_password' is semantically plausible given the code, but it received lower sequence support than 'verify_secret' (model score gap: -0.945) and has less direct alignment with the observed APIs and identifiers.",
+      "'verify_buffer' was not selected because no clear 'buffer'-related operation or API is visible in the available code, making it less supported than 'verify_secret' (model score gap: -1.784).",
+      "'verify_credentials' was not selected because no clear 'credentials'-related operation or API is visible in the available code, making it less supported than 'verify_secret' (model score gap: -4.622)."
+    ],
+    "missing_or_contradictory_evidence": [],
+    "uncertainty_notes": [
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'verify_secret' (Confidence: 90.0/100 - High). Supporting code evidence: The function calls comparison API(s) (strcmp) to compare buffer or string values. Referenced string literal(s) detected: 'admin_secret'. Context: Called by: FUN_00401050; Calls APIs/functions: strcmp; String literals: 'admin_secret'. Why alternatives were less supported: 'verify_password' is semantically plausible given the code, but it received lower sequence support than 'verify_secret' (model score gap: -0.945) and has less direct alignment with the observed APIs and identifiers. 'verify_buffer' was not selected because no clear 'buffer'-related operation or API is visible in the available code, making it less supported than 'verify_secret' (model score gap: -1.784). 'verify_credentials' was not selected because no clear 'credentials'-related operation or API is visible in the available code, making it less supported than 'verify_secret' (model score gap: -4.622). Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 20.0,
+      "S_n_name_token_match": 20.0,
+      "S_a_api_token_match": 15.0,
+      "S_r_caller_and_ranking": 15.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  },
+  {
+    "function_address": "00402250",
+    "original_name": "FUN_00402250",
+    "predicted_name": "open_file",
+    "prediction_status": "predicted",
+    "confidence_score": 90.0,
+    "confidence_category": "high",
+    "supporting_evidence": [
+      "Sufficient decompiled code is available (267 characters).",
+      "Function-name tokens occur directly in the code: file.",
+      "Predicted tokens align semantically with code operations: open.",
+      "Function-name concepts match available callees (fopen, fread, fclose): file, open.",
+      "The model clearly ranks 'open_file' above runner-up 'check_file_1' (score margin: +0.654)."
+    ],
+    "observed_operations": [
+      "The function performs file or stream I/O using fopen, fread, fclose.",
+      "Referenced string literal(s) detected: 'rb'."
+    ],
+    "relevant_apis": [
+      "fopen",
+      "fread",
+      "fclose"
+    ],
+    "relevant_strings": [
+      "rb"
+    ],
+    "contextual_clues": [
+      "Calls APIs/functions: fopen, fread, fclose",
+      "String literals: 'rb'"
+    ],
+    "alternative_predictions": [
+      "check_file_1",
+      "check_file_10",
+      "read_file"
+    ],
+    "contrastive_explanations": [
+      "'check_file_1' was not selected because no clear 'check'-related operation or API is visible in the available code, making it less supported than 'open_file' (model score gap: -0.654).",
+      "'check_file_10' was not selected because no clear 'check'-related operation or API is visible in the available code, making it less supported than 'open_file' (model score gap: -0.845).",
+      "'read_file' is semantically plausible given the code, but it received lower sequence support than 'open_file' (model score gap: -1.047) and has less direct alignment with the observed APIs and identifiers."
+    ],
+    "missing_or_contradictory_evidence": [
+      "Caller context is unavailable."
+    ],
+    "uncertainty_notes": [
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'open_file' (Confidence: 90.0/100 - High). Supporting code evidence: The function performs file or stream I/O using fopen, fread, fclose. Referenced string literal(s) detected: 'rb'. Context: Calls APIs/functions: fopen, fread, fclose; String literals: 'rb'. Why alternatives were less supported: 'check_file_1' was not selected because no clear 'check'-related operation or API is visible in the available code, making it less supported than 'open_file' (model score gap: -0.654). 'check_file_10' was not selected because no clear 'check'-related operation or API is visible in the available code, making it less supported than 'open_file' (model score gap: -0.845). 'read_file' is semantically plausible given the code, but it received lower sequence support than 'open_file' (model score gap: -1.047) and has less direct alignment with the observed APIs and identifiers. Missing or limiting evidence: Caller context is unavailable. Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 20.0,
+      "S_n_name_token_match": 20.0,
+      "S_a_api_token_match": 20.0,
+      "S_r_caller_and_ranking": 10.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  },
+  {
+    "function_address": "00402900",
+    "original_name": "FUN_00402900",
+    "predicted_name": "set_buffer",
+    "prediction_status": "predicted",
+    "confidence_score": 40.0,
+    "confidence_category": "low",
+    "supporting_evidence": [
+      "Brief decompiled code is available (35 characters).",
+      "The model clearly ranks 'set_buffer' above runner-up 'verify_buffer_buffer' (score margin: +1.925)."
+    ],
+    "observed_operations": [],
+    "relevant_apis": [],
+    "relevant_strings": [],
+    "contextual_clues": [],
+    "alternative_predictions": [
+      "verify_buffer_buffer",
+      "verify_buffer",
+      "get_buffer"
+    ],
+    "contrastive_explanations": [
+      "'verify_buffer_buffer' was not selected because no clear 'verify'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -1.925).",
+      "'verify_buffer' was not selected because no clear 'verify'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -4.562).",
+      "'get_buffer' was not selected because no clear 'get'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -5.332)."
+    ],
+    "missing_or_contradictory_evidence": [
+      "Decompiled function body is brief, limiting structural context.",
+      "No direct or semantic function-name token match was found in the code.",
+      "No callee/API information is available.",
+      "Caller context is unavailable."
+    ],
+    "uncertainty_notes": [
+      "This is a heuristic score computed via C = min(100, 20 + S_c + S_n + S_a + S_r), not a calibrated probability of correctness.",
+      "The predicted function name is an AI-generated interpretation based on available evidence and may differ from the original developer-assigned name."
+    ],
+    "explanation": "Selected prediction: 'set_buffer' (Confidence: 40.0/100 - Low). Supporting code evidence: No specific standard library pattern was matched by static rules; prediction relies primarily on structural token patterns. Why alternatives were less supported: 'verify_buffer_buffer' was not selected because no clear 'verify'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -1.925). 'verify_buffer' was not selected because no clear 'verify'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -4.562). 'get_buffer' was not selected because no clear 'get'-related operation or API is visible in the available code, making it less supported than 'set_buffer' (model score gap: -5.332). Missing or limiting evidence: Decompiled function body is brief, limiting structural context. No direct or semantic function-name token match was found in the code. No callee/API information is available. Caller context is unavailable. Uncertainty note: This name is an AI-generated interpretation supported by observable evidence, not proof of the original source symbol.",
+    "score_breakdown": {
+      "base": 20.0,
+      "S_c_code_availability": 10.0,
+      "S_n_name_token_match": 0.0,
+      "S_a_api_token_match": 0.0,
+      "S_r_caller_and_ranking": 10.0
+    },
+    "model_source": "fine-tuned (semantix_codet5)"
+  },
+  {
+    "function_address": "00401000",
+    "original_name": "__libc_start_main",
+    "predicted_name": null,
+    "prediction_status": "unresolved",
+    "confidence_score": null,
+    "confidence_category": "unresolved",
+    "supporting_evidence": [],
+    "observed_operations": [],
+    "relevant_apis": [],
+    "relevant_strings": [],
+    "contextual_clues": [],
+    "alternative_predictions": [],
+    "contrastive_explanations": [],
+    "missing_or_contradictory_evidence": [
+      "No valid, non-obfuscated function name could be resolved from the available input."
+    ],
+    "uncertainty_notes": [
+      "Prediction status is unresolved; confidence score is not assigned."
+    ],
+    "explanation": "No function name was selected because the prediction is unresolved. The available decompiled code or context did not yield a valid, non-generic candidate.",
+    "score_breakdown": {},
+    "model_source": "fine-tuned (semantix_codet5)"
+  }
+]
